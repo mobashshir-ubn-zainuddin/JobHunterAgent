@@ -1,0 +1,170 @@
+[
+  [
+    5,
+    "LinkedIn",
+    false,
+    {
+      "title": "Backend Engineer",
+      "company": "Linear",
+      "location": "Remote (India)",
+      "kind": "Full-time",
+      "salary": "₹24L – ₹38L",
+      "description": "Help build the infrastructure behind Linear’s issue tracking and project management tools. You’ll work with a small engineering team to keep real-time collaboration fast and reliable as teams grow.\n\n• Design APIs and distributed services in Rust and TypeScript.\n• Improve PostgreSQL query performance and reliability.\n• Own deployments on AWS and investigate production issues.",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=Linear%20Backend%20Engineer"
+    }
+  ],
+  [
+    18,
+    "Wellfound",
+    true,
+    {
+      "title": "Full Stack Developer",
+      "company": "Stripe",
+      "location": "Bengaluru, India",
+      "kind": "Full-time",
+      "salary": "₹22L – ₹34L",
+      "description": "Build payment tools that make complex workflows easy to understand for merchants.\n\n• Ship dashboard features in React and TypeScript.\n• Connect Node.js services to PostgreSQL.\n• Work with product designers to test new experiences.",
+      "url": "https://wellfound.com/jobs"
+    }
+  ],
+  [
+    36,
+    "LinkedIn",
+    false,
+    {
+      "title": "Software Engineer Intern",
+      "company": "Figma",
+      "location": "Remote",
+      "kind": "Internship",
+      "salary": "₹85K / month",
+      "description": "Join the collaboration team for a summer project that brings people together on the canvas.\n\n• Prototype interactions in React and TypeScript.\n• Write tests for high traffic editing workflows.",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=Figma%20Software%20Engineer%20Intern"
+    }
+  ],
+  [
+    62,
+    "Wellfound",
+    false,
+    {
+      "title": "Frontend Engineer",
+      "company": "Vercel",
+      "location": "Remote (India)",
+      "kind": "Full-time",
+      "salary": "₹18L – ₹30L",
+      "description": "Work on the developer dashboard and help teams understand the health of their deployments.\n\n• Create accessible components with TypeScript and React.\n• Own API integrations in Node.js.",
+      "url": "https://wellfound.com/jobs"
+    }
+  ],
+  [
+    106,
+    "LinkedIn",
+    true,
+    {
+      "title": "Product Engineer",
+      "company": "Notion",
+      "location": "Hyderabad, India",
+      "kind": "Full-time",
+      "salary": "₹20L – ₹32L",
+      "description": "Build new ways to share documents across teams using TypeScript, React and PostgreSQL.",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=Notion%20Product%20Engineer"
+    }
+  ],
+  [
+    177,
+    "Wellfound",
+    false,
+    {
+      "title": "Rust Developer",
+      "company": "Supabase",
+      "location": "Remote",
+      "kind": "Contract",
+      "salary": "₹1.8L / month",
+      "description": "Improve local database tooling. Build command line utilities using Rust, Go, PostgreSQL and Docker.",
+      "url": "https://wellfound.com/jobs"
+    }
+  ],
+  [
+    220,
+    "LinkedIn",
+    false,
+    {
+      "title": "Platform Engineer",
+      "company": "Dropbox",
+      "location": "Bengaluru, India",
+      "kind": "Full-time",
+      "salary": "₹25L – ₹42L",
+      "description": "Build storage services using Go, Python and AWS.",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=Dropbox%20Platform%20Engineer"
+    }
+  ],
+  [
+    256,
+    "Wellfound",
+    false,
+    {
+      "title": "Backend Developer Intern",
+      "company": "Razorpay",
+      "location": "Bengaluru, India",
+      "kind": "Internship",
+      "salary": "₹50K / month",
+      "description": "Work with the payment gateway team. Add integration tests for Python services and run them with Docker.",
+      "url": "https://wellfound.com/jobs"
+    }
+  ],
+  [
+    292,
+    "LinkedIn",
+    true,
+    {
+      "title": "Software Engineer",
+      "company": "Google",
+      "location": "Hyderabad, India",
+      "kind": "Full-time",
+      "salary": "₹26L – ₹40L",
+      "description": "Improve search infrastructure and build internal testing tools using Go and Python.",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=Google%20Software%20Engineer"
+    }
+  ],
+  [
+    388,
+    "Wellfound",
+    false,
+    {
+      "title": "Developer Advocate",
+      "company": "Postman",
+      "location": "Remote",
+      "kind": "Full-time",
+      "salary": "",
+      "description": "Create workshops on API design using TypeScript, Node.js and Go.",
+      "url": "https://wellfound.com/jobs"
+    }
+  ],
+  [
+    460,
+    "LinkedIn",
+    false,
+    {
+      "title": "Frontend Developer",
+      "company": "Spotify",
+      "location": "Mumbai, India",
+      "kind": "Contract",
+      "salary": "",
+      "description": "Maintain web player components with React and TypeScript.",
+      "url": "https://www.linkedin.com/jobs/search/?keywords=Spotify%20Frontend%20Developer"
+    }
+  ],
+  [
+    632,
+    "Wellfound",
+    false,
+    {
+      "title": "Software Engineer, Data",
+      "company": "Atlassian",
+      "location": "Remote (India)",
+      "kind": "Full-time",
+      "salary": "",
+      "description": "Design new data ingestion workflows in Python and maintain production PostgreSQL services on AWS.",
+      "url": "https://wellfound.com/jobs"
+    }
+  ]
+]

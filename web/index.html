@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>JobHunter · Job feed</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236453e4'/%3E%3Cpath d='M6 15 26 6 17 26 14 18Z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <button id="shade" aria-label="Close sidebar" data-action="menu"></button>
+  <aside>
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6354e8"/><path d="M7 16.4 29 7l-9.4 22-3.8-8.8L7 16.4Z" fill="white"/><path d="m15.8 20.2 8.5-8.5-10.8 7.5z" fill="#6354e8"/></svg>JobHunter</div>
+    <nav aria-label="Workspace">
+      <h3>Workspace</h3>
+      <div id="views"></div>
+      <h3>Sources</h3>
+      <div id="sources"></div>
+      <button data-action="connect" class="subtle"><i data-icon="plug"></i>Connect inbox</button>
+      <button data-action="email" class="subtle"><i data-icon="mail"></i>Import email</button>
+      <h3>Settings</h3>
+      <button data-action="preferences"><i data-icon="sliders"></i>Preferences</button>
+      <button data-action="notifications"><i data-icon="bell"></i>Notifications</button>
+    </nav>
+    <div class="bottom">
+      <button id="agent" data-action="agent"><span class="pulse"></span><span><strong>Local agent</strong><small id="agentLabel">Checking connection</small></span><i data-icon="chevron"></i></button>
+      <button class="user" data-action="preferences"><span class="avatar">F</span><span><strong>Fateh</strong><small>Personal workspace</small></span><i data-icon="gear"></i></button>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div class="heading">
+        <button data-action="menu" class="icon mobile" aria-label="Open navigation"><i data-icon="menu"></i></button>
+        <h1>Job feed</h1><button id="preview" class="badge" data-action="preview" hidden>Sample data</button>
+      </div>
+      <div class="actions">
+        <button data-action="sync" id="sync" class="btn" aria-label="Sync inbox"><i data-icon="sync"></i><span>Sync now</span></button>
+        <button data-action="add" class="btn primary"><i data-icon="plus"></i>Add job</button>
+      </div>
+    </header>
+    <div id="toolbar">
+      <label class="search"><i data-icon="search"></i><input id="search" placeholder="Search roles, companies, or skills" aria-label="Search roles, companies, or skills"><kbd>/</kbd></label>
+      <button class="btn" id="filters" data-action="filters"><i data-icon="filter"></i>Filters<span id="activeFilters"></span></button>
+      <label class="btn sorter"><i data-icon="sort"></i><select id="sort" aria-label="Sort jobs"><option value="latest">Newest first</option><option value="match">Best match</option></select><i data-icon="down"></i></label>
+    </div>
+    <section class="workspace">
+      <section class="feed" aria-label="Job listings">
+        <div class="feedhead"><strong id="total" aria-live="polite"></strong><button id="reset" data-action="reset" hidden>Clear filters</button><span id="feedNote"></span></div>
+        <div id="cards"></div>
+      </section>
+      <article id="detail" aria-label="Job details"></article>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
