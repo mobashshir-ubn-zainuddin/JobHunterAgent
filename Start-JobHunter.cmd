@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%`dp0"
+cd /d "%~dp0" || exit /b 1
 set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
 if not exist "target\release\jobhunter.exe" (
   cargo build --release --locked

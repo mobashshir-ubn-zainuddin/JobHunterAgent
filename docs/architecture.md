@@ -4,7 +4,7 @@
 
 ## High-level design
 
-A single process serves one person's workspace on the computer running the agent. LinkedIn and Wellfound generate alerts for searches set up in your signed-in accounts. JobHunter accepts those alerts and manual input. It makes no authenticated requests to either jobs website.
+One local Rust process serves separate signed-in accounts. Supabase Auth verifies identity, Postgres stores profiles and private Storage holds résumés. A verified UUID selects the local workspace. [Account setup and verification](accounts.md) covers the trust boundary. LinkedIn and Wellfound generate alerts for searches set up in your signed-in accounts. JobHunter accepts those alerts and manual input. It makes no authenticated requests to either jobs website.
 
 ```mermaid
 flowchart LR
@@ -12,9 +12,13 @@ flowchart LR
     Wellfound[Wellfound saved search] --> Mail
     Mail -->|IMAP over TLS| Import[Mail worker]
     User[Local browser] -->|HTTP on loopback| API[Axum API and web assets]
+    API <-->|Confirm and check each session| Auth[Supabase Auth]
+    Auth -->|Confirmation link via configured SMTP| Resend[Resend]
+    API <-->|User token and row policies| Postgres[(Postgres profiles)]
+    API <-->|Private user path| Storage[(Supabase Storage)]
     API -->|Manual input or reviewed email| Domain[Normalize, deduplicate and score]
     Import --> Domain
-    Domain --> DB[(SQLite)]
+    Domain --> DB[(SQLite per account)]
     API <-->|Listings, settings and activity| DB
     DB --> TG[Telegram worker]
     DB --> WA[WhatsApp worker]
@@ -28,14 +32,15 @@ flowchart LR
     User -->|Open original URL| Apply[Review and apply manually]
 ```
 
-All remote integrations are optional. The server owns credentials and sends fixed-format reminders. A model cannot modify a listing, select a recipient, trigger a message, change the score or apply for a job.
+Supabase connectivity is required for account and dashboard requests. Only the explicitly selected owner has mailbox, messaging and model workers. The server owns credentials and sends fixed-format reminders. A model cannot modify a listing, select a recipient, trigger a message, change the score or apply for a job.
 
 ## Stack and responsibilities
 
 | Component | Implementation | Why it is here |
 | --- | --- | --- |
 | HTTP server | Rust 2024, Tokio, Axum, Serde | JSON types and routes. Two async runtime threads handle loopback traffic. |
-| Persistence | rusqlite, bundled SQLite, WAL | Durable single-user data and transactional work queues without an external service. |
+| Accounts | Supabase Auth, Resend SMTP, PostgREST, private Storage | Confirm email, enforce profile and object ownership, and keep tokens server-side. |
+| Persistence | rusqlite, bundled SQLite, WAL | Durable per-account data and transactional work queues without an external service. |
 | Email | imap 3.0.0-alpha.15, native-tls, mailparse, scraper | TLS mailbox access, MIME parsing and extraction from downloaded HTML. The IMAP dependency is pinned to a pre-release. |
 | Domain | Rust, url | URL parsing, allowlisted alert hosts, job identity and deterministic matching. |
 | Notifications and models | reqwest blocking client, native TLS, serde_json | Worker threads with separate timeouts for external I/O. No outbound requests from the browser except links you open. |
@@ -50,11 +55,23 @@ All remote integrations are optional. The server owns credentials and sends fixe
 | Module | Boundary |
 | --- | --- |
 | [main.rs](../src/main.rs) | Reads configuration, binds the loopback port, initializes storage, creates routes, enforces request checks and starts workers. API database operations run on Tokio's blocking pool. |
+| [auth.rs](../src/auth.rs) | Validates login against Supabase, stores short-lived sessions and rejects stale account headers. |
+| [profile.rs](../src/profile.rs) | Reads the caller’s profile and file metadata, validates updates, checks file format and manages a private object. |
+| [account.js](../web/account.js) | Handles verification, login, profile editing, cross-tab session changes and sign-out. |
 | [model.rs](../src/model.rs) | Defines listing and preference types, normalizes fields, removes tracking from known URLs and calculates fit. |
 | [mail.rs](../src/mail.rs) | Handles mailbox UIDs, read-only fetches, MIME, HTML anchors and plain-text URLs. Manual email previews share the parser. |
 | [db.rs](../src/db.rs) | Initializes the schema, reads filtered pages, writes changes, recalculates scores and queues work. |
 | [workers.rs](../src/workers.rs) | Builds enabled providers, claims tasks, sends reminders, manages model cooldowns and records results. |
 | [web/app.js](../web/app.js) | Renders cards and the selected role. Uses the HTTP API for all state changes. Refreshes visible pages every 30 seconds while dialogs are closed. |
+
+### Account isolation
+
+Friday Cab’s engineering report, section 3.2, describes a global response cache keyed by a shared login request value before authentication. That project scoped cached writes to caller, method, URL and key, removed the identity read’s key, and added a browser identity check. JobHunter has no identity replay cache. It uses database uniqueness within each account for retryable imports.
+
+1. After signup, the user confirms the link. Confirmation alone creates no local login. The server checks the email, UUID and confirmed state from Supabase Auth before it issues a random browser cookie.
+2. On private calls Rust resolves the session and asks Auth for the current user. It compares the browser’s expected account ID, resolves a workspace from the verified UUID and checks session validity again before returning data. Responses use private, no-store caching. Session handles expire within one hour or on restart.
+3. The browser verifies the response account and profile owner, rejects stale requests and clears the current workspace on sign-out. Changes are broadcast across tabs. A mismatched successful response triggers sign-out.
+4. Postgres restricts profile rows and Storage paths to the authenticated UUID. The invoker function returns profile and file metadata together. Saving profile text, copying its role to SQLite and uploading a résumé are separate writes. Retry a failed save or upload without assuming all changes rolled back.
 
 ### Import sequence
 
@@ -100,6 +117,9 @@ sequenceDiagram
 
 ```mermaid
 erDiagram
+    ACCOUNT ||--o| JH_PROFILES : owns
+    ACCOUNT ||--o| RESUME : owns
+    ACCOUNT ||--o{ JOBS : isolates
     JOBS ||--o{ TASKS : queues
     CONFIG {
         text k PK
@@ -160,7 +180,7 @@ Each enabled channel has one worker and its own HTTP client. A conditional SQLit
 
 Rust ownership helps with lifetime management. It cannot guarantee bounded memory or latency on its own. Page size, message size, prompt length and worker concurrency are capped. SQLite history can grow, and a large folder can still yield a large IMAP search result. No production load or model speed measurements have been made.
 
-The API checks Host and Origin, rejects writes without a custom header, applies request size limits and serves a restrictive content security policy. The local process has no account authentication. Other software on the same machine can make local API calls. Do not expose it publicly. Only store job-related material you are comfortable sharing with enabled channels. Check any model tip against the actual posting.
+The API checks Host and Origin, rejects writes without a custom header, applies request size limits and serves a restrictive content security policy. Authentication protects the API. Software with direct access to the Windows user’s files can still read local SQLite data and configuration. Do not expose it publicly. Only store job-related material you are comfortable sharing with enabled channels. Check any model tip against the actual posting.
 
 ## Why these two repositories matter
 

@@ -4,6 +4,57 @@
   font:14px/1.45 "Inter","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--paper);
   -webkit-font-smoothing:antialiased;
 }
+#gate,.locked>aside,.locked>main,.locked>#shade{display:none!important}
+.locked>#gate{display:grid!important;width:100%;grid-template-columns:minmax(400px,1fr) 1fr;overflow:auto;background:white}
+.entry{min-height:100%;display:flex;flex-direction:column;padding:34px clamp(26px,4vw,84px);align-items:stretch}
+.entry>.brand{padding:0;margin-bottom:28px;align-self:flex-start}
+.entry .accountForm{width:min(100%,396px);padding:0;margin:auto;position:relative}
+.entry h1{font-size:34px;margin-bottom:9px;letter-spacing:-.04em}
+.entry .accountForm>p{font-size:15px;margin-bottom:27px}
+.entry label{display:block;font-weight:590;margin:17px 0 0}
+.entry input{display:block;font-size:15px;border:1px solid #d8dce7;padding:12px 14px;border-radius:9px;background:white;width:100%;font-weight:400;margin:7px 0}
+.entry input[type=file]{padding:8px 10px;font-size:13px}
+.entry input::file-selector-button{background:#f2efff;border:none;border-radius:6px;color:#513bc4;font-weight:600;padding:8px 12px;margin-right:10px;cursor:pointer}
+.entry .continue{width:100%;margin:21px 0 18px;min-height:46px;font-size:15px}
+.entry .error:not(:empty){margin-top:16px;color:#aa3140}
+.entry .notice{color:#425a96;background:#f6f6fe;padding:10px 14px;border-radius:8px}
+.entry small{color:var(--muted);font-size:13px;line-height:1.5}
+.swap{margin-top:9px;text-align:center;color:#62687b}
+.swap .textlink{font-size:14px;font-weight:620}
+.secondary{margin:18px 0 28px}
+.secondary .textlink{font-size:13px;font-weight:500}
+.welcome{margin:18px 18px 18px 0;border-radius:25px;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at 70% 18%,#9382ff,transparent 62%),linear-gradient(155deg,#6157e7,#5041ce 67%,#30238d);color:white;position:relative;overflow:hidden;text-align:center;padding:36px 24px 78px}
+.welcome:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff3 .9px,transparent .9px);background-size:21px 21px;mask-image:linear-gradient(140deg,black,transparent 62%)}
+.welcome>*{position:relative}
+.scene{width:min(96%,480px);margin-bottom:10px}
+.scene svg{width:100%;height:auto;max-height:40vh}
+.welcome h2{font-size:clamp(35px,3.6vw,59px);line-height:1.1;letter-spacing:-.045em;font-weight:670}
+.welcome p{margin:20px 0 0;color:#eeedff;max-width:375px;line-height:1.5;font-size:17px}
+.locked>#gate.wide{display:block!important;background:var(--paper)}
+.wide .entry{padding:24px}
+.wide .entry>.brand{margin-left:auto;margin-right:auto;margin-bottom:20px}
+.wide .entry .accountForm{padding:28px 34px;border-radius:18px;background:white;width:min(100%,630px);border:1px solid var(--line);box-shadow:0 4px 26px #29285608}
+.wide .entry h1{font-size:26px}
+.wide .entry .accountForm p{margin-bottom:12px;overflow-wrap:anywhere}
+.wide .entry label{margin-top:10px}
+.wide .entry input{padding:9px 10px}
+.wide .pair label{margin-top:10px}
+.profileLinks,.fileLine{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.fileLine{margin-top:15px}
+.wide .entry .uid{display:block;margin-top:16px;color:#777e91;font-size:12px;overflow-wrap:anywhere}
+.waiting{margin:auto;text-align:center}
+.user>span:nth-child(2){min-width:0}
+.user strong{display:block;max-width:126px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bottom .signout{padding:6px 12px;color:#62687b;justify-content:center}
+@media(max-width:800px){
+  .locked>#gate{display:block!important}
+  .entry{padding:26px 24px}
+  .welcome{display:none}
+  .wide .entry{padding:18px 12px}
+  .wide .entry .accountForm{padding:19px 17px}
+  .entry h1{font-size:30px}
+}
+@media(max-width:490px){.wide .entry .pair{display:block}}
 *{box-sizing:border-box}
 body,h1,h2,h3,h4,p,ul{margin:0}
 body{display:flex;height:100dvh;overflow:hidden}

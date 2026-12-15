@@ -2,17 +2,29 @@
 
 [Setup](../README.md) · [Design](architecture.md)
 
-The local server listens at `http://127.0.0.1:8787`. The website, stylesheet and JavaScript are served at `/`, `/app.css` and `/app.js`. All data endpoints use `/api`.
+The local server listens at `http://127.0.0.1:8787`. The website, stylesheet and JavaScript are served at `/`, `/app.css`, `/app.js` and `/account.js`. All data endpoints use `/api`.
 
 - Use `127.0.0.1:8787` or `localhost:8787` as Host. An Origin header, if present, must exactly match the HTTP origin. Cross-origin access is disabled.
 - Send `X-JobHunter: 1` on every write, including previews. This header is a browser request check. It is not a password.
-- Send JSON as `application/json` with a 32 KiB request limit unless noted. Empty commands can send `{}`. The email endpoint accepts raw bytes up to 2,000,000 bytes.
-- Successful calls return HTTP 200 with JSON. Domain errors use `{"error":"message"}`. Framework-level validation can return plain text. All timestamps are Unix seconds.
+- Login sets an HttpOnly, SameSite=Strict `jh_session` cookie. All routes except the five `/api/auth/*` **POST** routes require it. After login send `X-JobHunter-Account` with the returned `user.id` on every private request except `GET /api/auth/session`. Verify the response header of the same name. It is an account consistency check. Only Supabase can establish the identity.
+- Send JSON as `application/json` with a 32 KiB request limit unless noted. Empty commands can send `{}`. Auth POST bodies have a 4 KiB limit. Résumé bytes have a 5 MiB limit. The email endpoint accepts raw bytes up to 2,000,000 bytes.
+- Successful calls return HTTP 200 with JSON except for the résumé download. Domain errors use `{"error":"message"}`. Framework-level validation can return plain text. Local job timestamps are Unix seconds. Storage uses an ISO timestamp.
 
 ## Quick reference
 
 | Method | Path | Effect |
 | --- | --- | --- |
+| POST | `/api/auth/signup` | Send email and password, expect verification_required |
+| POST | `/api/auth/resend` | Send email to request another link |
+| POST | `/api/auth/verify` | Exchange token_hash from the link for confirmation, then sign in separately |
+| POST | `/api/auth/login` | Send email and password, receive user.id and user.email plus the session cookie |
+| GET | `/api/auth/session` | Restore and check the current user using the cookie |
+| POST | `/api/auth/logout` | Remove this session, expire the cookie and request local token revocation |
+| GET | `/api/profile` | Read user, profile or null, and résumé metadata or null |
+| PUT | `/api/profile` | Upsert the seven fields below and return user and profile |
+| GET | `/api/resume` | Download the private attachment |
+| PUT | `/api/resume` | Upload or replace raw binary bytes. Returns mime and size |
+| DELETE | `/api/resume` | Remove the current account’s file |
 | GET | `/api/status` | Read preferences, enabled services, last mailbox pass and task counts |
 | GET | `/api/jobs` | Read a filtered page of up to 40 jobs |
 | POST | `/api/jobs` | Validate and add a listing or report a duplicate |
@@ -22,14 +34,44 @@ The local server listens at `http://127.0.0.1:8787`. The website, stylesheet and
 | POST | `/api/sync` | Request an asynchronous inbox pass |
 | POST | `/api/preview/exit` | Hide the sample dataset |
 
+## Registration and profile
+
+Use an `@gmail.com` address and a separate JobHunter password of at least 10 characters and no more than 72 UTF-8 bytes. The page reads `#confirm=…` from the email link, immediately removes the fragment from the address bar and submits the hash only when the user confirms. Never log these values. The verification endpoint never issues a JobHunter cookie.
+
+Example PUT body for a profile follows.
+
+```json
+{
+  "full_name": "Example Candidate",
+  "college": "Example College",
+  "graduation_year": 2027,
+  "degree": "B.Tech",
+  "branch": "Computer Science",
+  "preferred_role": "Backend Engineer",
+  "experience_months": 0
+}
+```
+
+All fields are required. Maximum character counts are 100 for name, 180 for college, 80 for degree, 100 for branch and 120 for role. Years range from 1950 through 2100 and months from 0 through 960. Unknown fields, including a supplied user_id, are rejected. The role seeds matching until the user edits roles independently. Send file bytes separately as `application/octet-stream`. The server checks PDF or DOCX structure. The server selects the object path. No filename or URL is accepted.
+
 ## Read the workspace
+
+Use these PowerShell examples in the same console. Enter your JobHunter credentials in the prompt and log out when finished.
 
 ```powershell
 $base = 'http://127.0.0.1:8787/api'
 $headers = @{ 'X-JobHunter' = '1' }
-$status = Invoke-RestMethod "$base/status"
+$credential = Get-Credential -Message 'Sign in to JobHunter with your Gmail address and JobHunter password'
+try {
+    $payload = @{email=$credential.UserName; password=$credential.GetNetworkCredential().Password} | ConvertTo-Json
+    $login = Invoke-RestMethod "$base/auth/login" -Method Post -Headers $headers -SessionVariable session -ContentType 'application/json' -Body $payload
+} finally {
+    Remove-Variable credential, payload -ErrorAction SilentlyContinue
+}
+$headers['X-JobHunter-Account'] = $login.user.id
+$status = Invoke-RestMethod "$base/status" -WebSession $session -Headers $headers
 $status.services
-$page = Invoke-RestMethod "$base/jobs?view=inbox&remote=true&sort=match&threshold=70"
+$page = Invoke-RestMethod "$base/jobs?view=inbox&remote=true&sort=match&threshold=70" -WebSession $session -Headers $headers
 $page.items | Select-Object id, source, state, @{Name='title'; Expression={$_.job.title}}
 ```
 
@@ -127,7 +169,7 @@ $job = @{
     kind = 'Full-time'
     description = 'Maintain Rust services.'
 } | ConvertTo-Json
-$created = Invoke-RestMethod "$base/jobs" -Method Post -Headers $headers -ContentType 'application/json' -Body $job
+$created = Invoke-RestMethod "$base/jobs" -Method Post -WebSession $session -Headers $headers -ContentType 'application/json' -Body $job
 $created
 ```
 
@@ -140,7 +182,7 @@ Send one or both fields. `saved` accepts a boolean. `state` accepts `inbox`, `ap
 ```powershell
 if ($created.id) {
     $change = @{ saved = $true; state = 'applied' } | ConvertTo-Json
-    Invoke-RestMethod "$base/jobs/$($created.id)" -Method Patch -Headers $headers -ContentType 'application/json' -Body $change
+    Invoke-RestMethod "$base/jobs/$($created.id)" -Method Patch -WebSession $session -Headers $headers -ContentType 'application/json' -Body $change
 }
 ```
 
@@ -149,19 +191,19 @@ if ($created.id) {
 Send the complete `preferences` object from the status response. There are three comma-separated strings, each with up to 30 nonempty terms and 500 UTF-8 bytes, two channel booleans and an integer minimum from 0 to 100. The response echoes the saved preferences. All jobs are rescored. This operation does not backfill alerts.
 
 ```powershell
-$p = (Invoke-RestMethod "$base/status").preferences
+$p = (Invoke-RestMethod "$base/status" -WebSession $session -Headers $headers).preferences
 $p.minimum = 80
-Invoke-RestMethod "$base/preferences" -Method Put -Headers $headers -ContentType 'application/json' -Body ($p | ConvertTo-Json)
+Invoke-RestMethod "$base/preferences" -Method Put -WebSession $session -Headers $headers -ContentType 'application/json' -Body ($p | ConvertTo-Json)
 ```
 
 ## Email and sync
 
 ### POST /api/email/preview
 
-Pass raw email bytes with content type `message/rfc822`. This endpoint returns `{"jobs":[...]}` with zero to 60 listing objects. It does not write jobs or contact other services. Inspect the results, then submit only approved records to `POST /api/jobs`.
+Pass raw email bytes with content type `message/rfc822`. This endpoint returns `{"jobs":[...]}` with zero to 60 listing objects. After the Auth check it parses locally without writing jobs. Inspect the results, then submit only approved records to `POST /api/jobs`.
 
 ```powershell
-$preview = Invoke-RestMethod "$base/email/preview" -Method Post -Headers $headers -ContentType 'message/rfc822' -InFile '.\alert.eml'
+$preview = Invoke-RestMethod "$base/email/preview" -Method Post -WebSession $session -Headers $headers -ContentType 'message/rfc822' -InFile '.\alert.eml'
 $preview.jobs | Select-Object title, company, location, url
 ```
 
@@ -170,31 +212,43 @@ $preview.jobs | Select-Object title, company, location, url
 Returns `{"queued":true}` for a configured inbox. Concurrent requests may share a pass. Poll `GET /api/status` to see the new report. If no inbox is configured, expect HTTP 409.
 
 ```powershell
-Invoke-RestMethod "$base/sync" -Method Post -Headers $headers -ContentType 'application/json' -Body '{}'
+Invoke-RestMethod "$base/sync" -Method Post -WebSession $session -Headers $headers -ContentType 'application/json' -Body '{}'
 ```
 
 ### POST /api/preview/exit
 
 Pass an empty object. Returns `{"preview":false}`. This hides the samples even when no real listings exist. Repeating the call is safe. There is no endpoint to re-enable them.
 
+## End the session
+
+```powershell
+Invoke-RestMethod "$base/auth/logout" -Method Post -WebSession $session -Headers $headers
+Remove-Variable headers, session, login
+```
+
 ## Error handling
 
 | HTTP status | Meaning |
 | --- | --- |
 | 400 | Invalid URL, state, preferences, query string or malformed request |
+| 401 | Missing, expired, unverified or mismatched identity |
 | 403 | Host, Origin or required request header failed validation |
 | 404 | Job ID or route does not exist |
 | 409 | Inbox sync requested without a configured mailbox |
 | 413 | Request body exceeds its limit |
 | 415 / 422 | JSON content type or shape mismatch |
+| 429 | Authentication attempt limit reached |
+| 502 / 503 | Account service unavailable or email confirmation misconfigured |
 | 500 | Storage or server task failure |
 
-External failures are asynchronous and appear under `sync` or `tasks` in status. They do not roll back a committed job.
+Notification, mailbox and model failures are asynchronous and appear under `sync` or `tasks` in status. They do not roll back a committed job.
 
 ## Outbound protocol reference
 
 | Destination | Operation |
 | --- | --- |
+| Supabase | Auth signup, resend, verify, password grant, user and logout. PostgREST jh_account RPC and jh_profiles upsert. Private Storage object read, upsert and delete. |
+| Resend | Supabase Auth submits confirmation mail over SMTP after configuration |
 | Configured mailbox | IMAP over implicit TLS port 993, LOGIN, EXAMINE, UID SEARCH, UID FETCH, LOGOUT |
 | [Telegram](https://core.telegram.org/bots/api#sendmessage) | `POST https://api.telegram.org/bot{token}/sendMessage` |
 | [WhatsApp Cloud](https://developers.facebook.com/docs/whatsapp/cloud-api/reference/messages) | `POST https://graph.facebook.com/{version}/{phone_id}/messages` with bearer authorization and plain text |

@@ -1,0 +1,51 @@
+{
+  "system": "Windows",
+  "sqlite": "3.55.0",
+  "plans": [
+    "SCAN jobs",
+    "SEARCH jobs USING COVERING INDEX sqlite_autoindex_jobs_1 (identity=?)"
+  ],
+  "lookup_batch_ms": {
+    "baseline": 42.6397,
+    "selected": 0.1666,
+    "saved_pct": 99.61
+  },
+  "listing_json_bytes": {
+    "baseline": 5068891,
+    "selected": 20281,
+    "saved_pct": 99.6
+  },
+  "resume_body_bytes": {
+    "baseline": 6990508,
+    "selected": 5242880,
+    "saved_pct": 25.0
+  },
+  "runs_ms": [
+    [
+      40.5567,
+      38.4313,
+      38.8354,
+      48.1628,
+      42.6397,
+      42.0056,
+      39.7828,
+      44.2159,
+      53.7573,
+      53.854,
+      45.1791
+    ],
+    [
+      0.1813,
+      0.1416,
+      0.1713,
+      0.14,
+      0.2346,
+      0.1437,
+      0.1628,
+      0.1402,
+      0.2096,
+      0.2306,
+      0.1666
+    ]
+  ]
+}

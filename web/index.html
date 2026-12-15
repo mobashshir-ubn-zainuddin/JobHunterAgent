@@ -8,8 +8,10 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236453e4'/%3E%3Cpath d='M6 15 26 6 17 26 14 18Z' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/app.css">
   <script defer src="/app.js"></script>
+  <script defer src="/account.js"></script>
 </head>
-<body>
+<body class="locked">
+  <section id="gate" aria-label="JobHunter account"></section>
   <button id="shade" aria-label="Close sidebar" data-action="menu"></button>
   <aside>
     <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6354e8"/><path d="M7 16.4 29 7l-9.4 22-3.8-8.8L7 16.4Z" fill="white"/><path d="m15.8 20.2 8.5-8.5-10.8 7.5z" fill="#6354e8"/></svg>JobHunter</div>
@@ -26,7 +28,8 @@
     </nav>
     <div class="bottom">
       <button id="agent" data-action="agent"><span class="pulse"></span><span><strong>Local agent</strong><small id="agentLabel">Checking connection</small></span><i data-icon="chevron"></i></button>
-      <button class="user" data-action="preferences"><span class="avatar">F</span><span><strong>Fateh</strong><small>Personal workspace</small></span><i data-icon="gear"></i></button>
+      <button class="user" data-action="profile" aria-label="Edit profile and résumé"><span class="avatar"></span><span><strong>My profile</strong><small>Profile and résumé</small></span><i data-icon="gear"></i></button>
+      <button class="signout" data-action="logout">Sign out</button>
     </div>
   </aside>
   <main>

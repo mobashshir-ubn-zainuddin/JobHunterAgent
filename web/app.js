@@ -55,12 +55,14 @@ function toast(text){
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('#toast').hidden=true,3800);
 }
 async function api(url,body,method='POST'){
-  const opts=body==null?{}:{method,headers:{'Content-Type':'application/json','X-JobHunter':'1'},body:JSON.stringify(body)};
-  const r=await fetch('/api/'+url,opts);
+  const start=version;
+  const r=await request(url,body==null?'GET':method,body==null?undefined:JSON.stringify(body),'application/json');
   const text=await r.text();
+  if(start!==version)throw new Error('Account changed.');
   let data;
   try{data=JSON.parse(text)}catch{throw new Error(text.slice(0,180)||neutral)}
   if(!r.ok)throw new Error(data.error||neutral);
+  if (data.user && account && !url.startsWith('auth/') && !sameUser(data.user)) return mismatch();
   return data;
 }
 function ago(seconds){
@@ -230,7 +232,7 @@ function email(){
     if(!file)return;
     if(file.size>2000000){found.textContent='Choose a file under 2 MB.';return;}
     try{
-      const r=await fetch('/api/email/preview',{method:'POST',body:file,headers:{'X-JobHunter':'1','Content-Type':'message/rfc822'}});
+      const r=await request('email/preview','POST',file,'message/rfc822');
       if(file!==input.files[0])return;
       if(!r.ok)throw new Error('Could not parse this file.');
       list=(await r.json()).jobs;
@@ -276,8 +278,9 @@ function connect(){
     <p>JobHunter reads saved-search emails from your own accounts. You keep your LinkedIn and Wellfound sign-ins private.</p>
     <ol><li>Turn on email alerts for searches on <a target="_blank" rel="noreferrer" href="https://www.linkedin.com/help/linkedin/answer/a508396">LinkedIn</a> and <a target="_blank" rel="noreferrer" href="https://help.wellfound.com/article/782-saved-searches">Wellfound</a>.</li>
     <li>Route these alerts to an IMAP folder named <code>JobHunter</code>. A dedicated mailbox is best.</li>
-    <li>Copy <code>.env.example</code> to <code>.env</code>. Set <code>IMAP_USER</code> and <code>IMAP_PASSWORD</code> with an app password. Change <code>IMAP_HOST</code> if you use a provider other than Gmail.</li>
-    <li>Restart JobHunter. It checks up to 30 emails every ${statusData.services.interval_minutes} minutes while running.</li></ol>
+    <li>Only the computer owner can enable automation. In the existing <code>.env</code>, set <code>JOBHUNTER_OWNER_ID</code> to your verified Account ID from Profile.</li>
+    <li>Set <code>IMAP_USER</code> and <code>IMAP_PASSWORD</code> with an app password. Change <code>IMAP_HOST</code> for providers other than Gmail.</li>
+    <li>Restart JobHunter. It checks up to 30 emails every ${statusData.services.interval_minutes||15} minutes by default while running.</li></ol>
     <p>See README.md for setup steps and examples.</p>`);
 }
 async function sync(){
@@ -322,7 +325,7 @@ document.addEventListener('click',async e=>{
     }
     if(save){await change(save,{saved:!state.items.find(j=>j.id===Number(save)).saved});return;}
     const actions={
-      filters,add:addJob,preview,sync,agent,connect,email,
+      filters,add:addJob,preview,sync,agent,connect,email,profile:()=>openProfile(false),logout,
       close:()=>modal.close(),
       preferences:()=>preferences(false),notifications:()=>preferences(true),
       back:()=>document.body.classList.remove('showDetail'),
@@ -341,7 +344,7 @@ $('#search').oninput=e=>{
 };
 $('#sort').onchange=e=>{filter.sort=e.target.value;refresh(true).catch(e=>toast(e.message));};
 document.addEventListener('keydown',e=>{
-  if(modal.open)return;
+  if(modal.open||document.body.classList.contains('locked'))return;
   if(e.key==='Escape')document.body.classList.remove('menuOpen','showDetail');
   if(e.key==='/'&&document.activeElement!==$('#search')){e.preventDefault();$('#search').focus();}
 });
@@ -349,4 +352,4 @@ async function load(){
   try{await Promise.all([refreshStatus(),refresh()]);}
   catch(err){$('#agentLabel').textContent='Offline · retrying';$('#agent').classList.add('problem');toast(err.message);}
 }
-load();setInterval(()=>{if(!document.hidden&&!modal.open)load();},30000);
+setInterval(()=>{if(account&&!document.hidden&&!modal.open&&!document.body.classList.contains('locked'))load();},30000);
